@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+result/
+results/
+data/
+work2_sc/data/
+*.pdparams
+*.pth
+*.ckpt
+*.zip
+*.tar
+*.rds
+*.log
+=*

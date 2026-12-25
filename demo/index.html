@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DILCORE 多组学癌症亚型分析系统</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #142f45;
+      --teal: #167b82;
+      --teal-dark: #10636a;
+      --ink: #223747;
+      --muted: #647785;
+      --line: #dce5e9;
+      --surface: #f4f7f8;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--surface); color: var(--ink); font: 15px/1.55 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+    button, select, a { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #43acb5; outline-offset: 3px; }
+    .header { background: var(--navy); color: var(--white); padding: 12px 30px; }
+    .header-inner { max-width: 1320px; margin: auto; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .wordmark { font-size: 20px; letter-spacing: .5px; font-weight: 750; }
+    .divider { height: 28px; width: 1px; background: #ffffff40; }
+    .system-name { font-size: 17px; font-weight: 600; }
+    .header-meta { color: #cbd9df; font-size: 13px; white-space: nowrap; }
+    .page { max-width: 1320px; padding: 17px 30px 28px; margin: auto; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 12px; }
+    h1 { margin: 0 0 1px; font-size: clamp(24px, 2.6vw, 28px); font-weight: 700; letter-spacing: -.6px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+    .offline { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .offline::before { content: ""; width: 8px; height: 8px; border-radius: 100%; background: #438b8d; display: inline-block; margin-right: 7px; vertical-align: 1px; }
+    .controls, .metric, .result-card, .empty { border: 1px solid var(--line); background: var(--white); border-radius: 11px; }
+    .controls { display: flex; align-items: end; gap: 24px; padding: 11px 19px; margin-bottom: 12px; }
+    .field { flex: 1; max-width: 470px; }
+    .field label, .control-label { color: var(--muted); font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px; }
+    select { width: 100%; min-height: 39px; padding: 6px 12px; color: var(--ink); background: white; border: 1px solid #bdcdd3; border-radius: 7px; }
+    .fixed-value { height: 39px; display: flex; align-items: center; font-size: 16px; font-weight: 650; }
+    .method { min-width: 205px; }
+    .primary { min-height: 39px; border: 0; border-radius: 7px; padding: 8px 25px; color: white; background: var(--teal); font-weight: 650; margin-left: auto; transition: background .15s; }
+    .primary:hover { background: var(--teal-dark); }
+    .primary:disabled { opacity: .45; }
+    .status { margin: 0; color: var(--teal-dark); font-size: 13px; }
+    .empty { padding: 62px 30px; min-height: 390px; display: grid; place-content: center; text-align: center; }
+    .empty-mark { display: grid; grid-template-columns: repeat(3, 15px); gap: 5px; margin: 0 auto 18px; align-items: end; height: 53px; }
+    .empty-mark span { background: #b3d6d8; border-radius: 3px 3px 0 0; height: 31px; }
+    .empty-mark span:nth-child(2) { height: 48px; background: var(--teal); }
+    .empty-mark span:nth-child(3) { height: 40px; background: #79b7bb; }
+    .empty h2 { margin: 0 0 7px; font-size: 21px; }
+    .empty p { color: var(--muted); margin: 0; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 13px; }
+    .metric { padding: 9px 16px; }
+    .metric-label { color: var(--muted); font-size: 13px; }
+    .metric-value { font-size: 27px; line-height: 1.2; margin-top: 3px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .metric-value.accent { color: var(--teal-dark); }
+    .metric-detail { margin-top: 3px; font-size: 12px; color: var(--muted); }
+    .result-card { overflow: hidden; }
+    .tabs { display: flex; align-items: stretch; gap: 4px; padding: 0 13px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .tab { flex: 1; min-width: max-content; background: transparent; border: 0; border-bottom: 3px solid transparent; padding: 11px 13px 8px; color: var(--muted); font-weight: 600; }
+    .tab:hover { color: var(--teal-dark); background: #f0f7f7; }
+    .tab[aria-selected="true"] { color: var(--teal-dark); border-bottom-color: var(--teal); }
+    .panel { padding: 16px 20px 18px; }
+    .panel-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 11px; }
+    h2 { color: var(--navy); font-size: 20px; margin: 0 0 4px; line-height: 1.35; }
+    .panel-top p { margin: 0; color: var(--muted); font-size: 13px; }
+    .panel-actions { display: flex; align-items: center; gap: 9px; }
+    .panel-actions select { min-width: 190px; width: auto; min-height: 37px; font-size: 13px; padding: 6px 10px; }
+    .outline { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--teal-dark); border: 1px solid #b4cbd0; border-radius: 6px; background: #fff; padding: 7px 13px; font-size: 13px; white-space: nowrap; min-height: 37px; }
+    .outline:hover { background: #edf6f6; }
+    .figure-layout { display: grid; grid-template-columns: minmax(0, 1fr) 275px; gap: 20px; align-items: stretch; }
+    .figure-stage { display: flex; align-items: center; justify-content: center; background: #fff; min-height: 310px; border: 1px solid #e4eaed; border-radius: 9px; padding: 9px; overflow: hidden; }
+    .figure-button { width: 100%; height: 100%; padding: 0; border: 0; background: #fff; display: flex; justify-content: center; align-items: center; cursor: zoom-in; }
+    .figure-button img { display: block; width: auto; height: auto; max-width: 100%; max-height: clamp(275px, calc(100vh - 520px), 430px); object-fit: contain; }
+    .figure-button.survival img { width: min(100%, 550px); height: auto; }
+    .reading { border-left: 1px solid var(--line); padding: 5px 0 3px 20px; align-self: stretch; }
+    .reading h3 { margin: 4px 0 9px; font-size: 15px; }
+    .reading p { margin: 0 0 11px; color: #425766; font-size: 14px; line-height: 1.66; }
+    .reading .source { padding-top: 10px; margin-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    .stat-detail { padding: 10px 13px 9px; border-radius: 7px; background: #eaf5f4; margin: 8px 0 12px; }
+    .stat-detail strong { display: block; color: var(--teal-dark); font-size: 19px; line-height: 1.4; margin-bottom: 2px; }
+    .stat-detail span { font-size: 13px; color: #456a6d; }
+    .record-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .record-card { padding: 18px; border: 1px solid var(--line); border-radius: 9px; }
+    .record-card h3 { margin: 0 0 15px; font-size: 16px; }
+    .record-card img { display: block; width: 100%; }
+    .bar-chart { display: grid; gap: 16px; margin: 17px 0 19px; }
+    .bar-row { display: grid; grid-template-columns: 82px minmax(0,1fr) 37px; gap: 10px; align-items: center; font-size: 13px; }
+    .bar-track { height: 25px; background: #edf1f3; border-radius: 4px; overflow: hidden; }
+    .bar { height: 100%; border-radius: 4px; }
+    .bar-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+    .record-total { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 11px; }
+    .record-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+    .footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 15px; }
+    dialog { border: 0; color: var(--ink); border-radius: 10px; padding: 0; max-width: 96vw; width: max-content; max-height: 95vh; background: #fff; box-shadow: 0 10px 50px #0005; }
+    dialog::backdrop { background: #102631b0; }
+    .dialog-header { position: sticky; top: 0; background: white; display: flex; justify-content: space-between; align-items: center; gap: 25px; padding: 11px 16px; border-bottom: 1px solid var(--line); z-index: 1; }
+    .dialog-header strong { font-size: 15px; }
+    .zoom-image { display: block; width: auto; height: auto; max-width: 93vw; margin: auto; }
+    @media (max-width: 950px) {
+      .figure-layout { grid-template-columns: 1fr; }
+      .reading { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+      .figure-stage { min-height: 310px; }
+      .method { min-width: 155px; }
+      .panel-top { align-items: start; }
+      .panel-actions { flex-wrap: wrap; justify-content: flex-end; }
+    }
+    @media (max-width: 650px) {
+      .header { padding: 13px 16px; }
+      .header-meta, .divider, .offline { display: none; }
+      .intro { flex-wrap: wrap; }
+      .brand { flex-wrap: wrap; gap: 7px; }
+      .system-name { font-size: 14px; }
+      .page { padding: 20px 13px 25px; }
+      .controls { flex-wrap: wrap; gap: 12px 20px; padding: 16px; }
+      .field { flex: 100%; max-width: none; }
+      .primary { flex: 100%; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .metric { padding: 13px; }
+      .panel { padding: 15px; }
+      .panel-top { display: block; }
+      .panel-actions { margin-top: 12px; justify-content: start; }
+      .panel-actions select { min-width: 0; max-width: 100%; }
+      .record-grid { grid-template-columns: 1fr; }
+      .figure-stage { min-height: 245px; padding: 4px; }
+      .figure-button img { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand"><span class="wordmark">DILCORE</span><span class="divider"></span><span class="system-name">多组学癌症亚型分析系统</span></div>
+      <span class="header-meta">癌症亚型研究 · 实验结果展示</span>
+    </div>
+  </header>
+  <main class="page">
+    <div class="intro">
+      <div><h1>癌症亚型分析</h1><p class="subtitle">基于多组学一致性表征学习与深度嵌入聚类</p></div>
+      <span class="offline" id="offline">离线实验结果模式</span>
+      <p class="status" id="status" role="status" hidden></p>
+    </div>
+    <section class="controls" aria-label="分析设置">
+      <div class="field">
+        <label for="cancer">癌症数据集</label>
+        <select id="cancer"><option value="">请选择癌症数据集</option><option value="kirc" selected>KIRC · 肾透明细胞癌（TCGA）</option></select>
+      </div>
+      <div><span class="control-label">聚类数 K</span><div class="fixed-value" id="cluster-setting">4</div></div>
+      <div class="method"><span class="control-label">分析方法</span><div class="fixed-value">DILCORE</div></div>
+      <button type="button" class="primary" id="analyze">开始分析</button>
+    </section>
+    <section class="empty" id="empty" aria-label="等待分析">
+      <div class="empty-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h2>等待加载实验结果</h2>
+      <p>选择癌症数据集，点击开始分析以查看亚型及其生物学特征。</p>
+    </section>
+    <section id="results" hidden aria-label="实验结果">
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">KIRC 实验样本</div><div class="metric-value">536</div><div class="metric-detail">现有标签文件统计</div></div>
+        <div class="metric"><div class="metric-label">组学类型</div><div class="metric-value">3</div><div class="metric-detail">mRNA · 甲基化 · miRNA</div></div>
+        <div class="metric"><div class="metric-label">癌症亚型</div><div class="metric-value">4</div><div class="metric-detail">Subtype 0–3</div></div>
+        <div class="metric"><div class="metric-label">生存差异评分 −log₁₀(p)</div><div class="metric-value accent" id="summary-score">9.1</div><div class="metric-detail" id="summary-score-source">论文 KIRC 实验</div></div>
+      </div>
+      <div class="result-card">
+        <nav class="tabs" id="tabs" role="tablist" aria-label="分析模块"></nav>
+        <section id="figure-panel" class="panel" role="tabpanel" tabindex="0">
+          <div class="panel-top">
+            <div><h2 id="figure-title"></h2><p id="figure-subtitle"></p></div>
+            <div class="panel-actions">
+              <select id="figure-select" aria-label="选择分析结果图" hidden></select>
+              <button class="outline" id="zoom" type="button">放大查看</button>
+              <a class="outline" id="original" target="_blank" rel="noopener">完整原图 ↗</a>
+            </div>
+          </div>
+          <div class="figure-layout">
+            <div class="figure-stage"><button class="figure-button" id="figure-button" type="button" aria-label="放大当前结果图"><img id="figure-image" alt=""></button></div>
+            <aside class="reading">
+              <h3>分析结果</h3>
+              <p id="description"></p>
+              <div class="stat-detail" id="figure-stat" hidden><strong id="stat-value"></strong><span id="stat-label"></span></div>
+              <p id="interpretation"></p>
+              <p class="source" id="figure-source"></p>
+            </aside>
+          </div>
+        </section>
+        <section id="record-panel" class="panel" role="tabpanel" tabindex="0" hidden>
+          <div class="panel-top">
+            <div><h2>历史聚类实验记录</h2><p>KIRC · Run 3 · 保存于 result/kirc_result/1-13</p></div>
+            <a class="outline" href="assets/kirc-run3.csv" download="kirc_cnt1.0_log13.00_clustering_result_run3.csv">下载聚类结果 CSV</a>
+          </div>
+          <div class="record-grid">
+            <div class="record-card">
+              <h3>各亚型样本分布</h3>
+              <div class="bar-chart" role="list" aria-label="历史实验各亚型的样本数量">
+                <div class="bar-row" role="listitem"><span>Subtype 0</span><div class="bar-track"><div class="bar" style="width:85.71%;background:#1f77b4"></div></div><strong>192</strong></div>
+                <div class="bar-row" role="listitem"><span>Subtype 1</span><div class="bar-track"><div class="bar" style="width:100%;background:#ff7f0e"></div></div><strong>224</strong></div>
+                <div class="bar-row" role="listitem"><span>Subtype 2</span><div class="bar-track"><div class="bar" style="width:21.43%;background:#2ca02c"></div></div><strong>48</strong></div>
+                <div class="bar-row" role="listitem"><span>Subtype 3</span><div class="bar-track"><div class="bar" style="width:32.14%;background:#d62728"></div></div><strong>72</strong></div>
+              </div>
+              <p class="record-total">样本总数 536 · 亚型数 4</p>
+              <div class="stat-detail"><strong>13.00</strong><span>历史实验 −log₁₀(p)</span></div>
+            </div>
+            <div class="record-card"><h3>同次历史实验生存曲线</h3><button type="button" class="figure-button" id="record-zoom" aria-label="放大历史实验生存曲线"><img src="assets/kirc-run3-survival.png" alt="KIRC Run 3四个亚型的生存曲线，p小于0.0001"></button></div>
+          </div>
+          <p class="record-note">该记录用于查看一次独立的历史聚类实验。论文中的生存及生物学分析结果见其余页签。</p>
+        </section>
+      </div>
+    </section>
+    <footer class="footer">DILCORE 多组学癌症亚型分析 · TCGA-KIRC 毕业论文实验</footer>
+  </main>
+  <dialog id="image-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header"><strong id="dialog-title">分析结果图</strong><button type="button" class="outline" id="close-dialog">关闭</button></div>
+    <img class="zoom-image" id="zoom-image" alt="">
+  </dialog>
+  <script>
+    const modules = [
+      { id: 'survival', label: '生存分析', title: 'Kaplan–Meier 生存差异分析', subtitle: 'Log-rank 检验 · KIRC 四亚型', figures: [
+        { name: 'KIRC 生存曲线', image: 'survival-kirc.png', original: 'survival-all.png', source: '论文 Figure 3 · KIRC 子图', description: 'DILCORE 在 KIRC 队列中识别出四个分子亚型，各组生存概率随时间呈现明显差异。', stat: ['p < 0.0001', 'Log-rank 检验结果'], interpretation: '论文报告 −log₁₀(p) = 9.1，并发现四项具有显著关联的临床参数。' }
+      ] },
+      { id: 'expression', label: '基因表达', title: '亚型差异基因表达分析', subtitle: 'limma · 差异表达基因与预后基因', figures: [
+        { name: '差异表达基因热图', image: 'expression-heatmap.png', original: 'expression.png', source: '论文 Figure 4G', description: '热图展示四个亚型中代表性差异表达基因的相对表达水平。', interpretation: '不同亚型呈现差异化表达模式，为进一步分析其分子异质性提供依据。' },
+        { name: '两两比较火山图', image: 'expression-volcano.png', original: 'expression.png', source: '论文 Figure 4A–F', description: '对四个亚型进行六组两两比较，红色和蓝色分别表示显著上调与下调的基因。', interpretation: '差异筛选采用 adjusted p ≤ 0.05 与 |log₂FC| ≥ 1。' },
+        { name: '免疫相关基因预后', image: 'gene-prognosis.png', original: 'gene-prognosis.png', source: '论文 Figure 7', description: '对亚型相关免疫差异基因进行筛选，进一步分析核心基因的预后关联。', interpretation: '图中展示基因富集频次、单因素 Cox 回归以及基因表达分组的生存曲线。' }
+      ] },
+      { id: 'enrichment', label: '功能富集', title: '差异基因功能富集分析', subtitle: 'GO · KEGG · GSEA', figures: [
+        { name: 'GO / KEGG 富集气泡图', image: 'enrichment-go-kegg.png', original: 'enrichment.png', source: '论文 Figure 5A–B', description: '通过 GO 和 KEGG 富集分析，考察亚型差异表达基因涉及的生物过程与信号通路。', interpretation: '图中气泡大小表示富集基因数量，颜色表示富集显著性。' },
+        { name: 'GO / KEGG 富集网络', image: 'enrichment-network.png', original: 'enrichment.png', source: '论文 Figure 5C–D', description: '富集网络展示功能条目及其共享基因之间的关联。', interpretation: '网络有助于查看免疫反应、细胞黏附及相关功能模块。' },
+        { name: '各亚型 GSEA', image: 'enrichment-gsea.png', original: 'enrichment.png', source: '论文 Figure 5E', description: '基因集富集分析展示不同亚型代表性 GO 和 KEGG 基因集的标准化富集得分。', interpretation: '正负得分反映所分析基因集的富集方向。' }
+      ] },
+      { id: 'immune', label: '免疫分析', title: '亚型免疫特征分析', subtitle: 'CIBERSORT · ssGSEA', figures: [
+        { name: '免疫细胞浸润', image: 'immune-infiltration.png', original: 'immune.png', source: '论文 Figure 6A', description: '使用 CIBERSORT 估计四个亚型的免疫细胞相对丰度。', interpretation: '不同亚型的免疫细胞组成存在差异，提示其免疫微环境具有异质性。' },
+        { name: '免疫功能活性', image: 'immune-function.png', original: 'immune.png', source: '论文 Figure 6B', description: '使用 ssGSEA 评估不同亚型的免疫功能与免疫细胞相关评分。', interpretation: '箱线图展示各亚型评分的分布与差异。' },
+        { name: '核心基因与免疫关联', image: 'gene-immune.png', original: 'gene-immune.png', source: '论文 Figure 8', description: '分析核心基因 IL6、TGFB1、ACTN1 和 AXL 与免疫特征的关联。', interpretation: '结果包括免疫细胞丰度相关性以及不同基因表达分组的 IPS 评分。' }
+      ] },
+      { id: 'tme', label: '肿瘤微环境', title: '免疫逃逸与肿瘤微环境', subtitle: 'TIDE · ESTIMATE', figures: [
+        { name: 'TIDE 免疫逃逸评分', image: 'tide.png', original: 'microenvironment.png', source: '论文 Figure 9A', description: '比较 DILCORE 定义的四个亚型的 TIDE 评分分布。', interpretation: 'TIDE 评分提供亚型间潜在免疫逃逸特征的研究线索。' },
+        { name: '肿瘤微环境评分', image: 'tme.png', original: 'microenvironment.png', source: '论文 Figure 9B', description: '比较四个亚型的基质评分、免疫评分和 ESTIMATE 评分。', stat: ['p < 2.2 × 10⁻¹⁶', '图中总体差异检验'], interpretation: '不同亚型的肿瘤微环境组成呈现异质性。' }
+      ] },
+      { id: 'drug', label: '药物敏感性', title: '亚型药物敏感性预测', subtitle: 'GDSC · oncoPredict', figures: [
+        { name: '亚型药物比较 A–B', image: 'drug-response-1.png', original: 'drug-response.png', source: '论文 Figure 10A–B', description: '基于 GDSC 数据预测不同亚型的药物敏感性，并进行亚型之间的比较。', interpretation: '预测差异可用于进一步探索潜在的亚型相关药物响应。' },
+        { name: '亚型药物比较 C–D', image: 'drug-response-2.png', original: 'drug-response.png', source: '论文 Figure 10C–D', description: '不同亚型的预测药物敏感性以箱线图展示。', interpretation: '图中列出论文筛选的具有显著差异的药物。' },
+        { name: '亚型药物比较 E–F', image: 'drug-response-3.png', original: 'drug-response.png', source: '论文 Figure 10E–F', description: '展示其余亚型配对的预测药物敏感性比较。', interpretation: '药物响应为计算预测结果，用于形成待验证的研究假设。' }
+      ] },
+      { id: 'record', label: '实验记录' }
+    ];
+
+    const byId = id => document.getElementById(id);
+    const cancer = byId('cancer');
+    const analyze = byId('analyze');
+    const select = byId('figure-select');
+    const dialog = byId('image-dialog');
+    let activeModule = modules[0];
+    let activeFigure = activeModule.figures[0];
+
+    for (const module of modules) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tab';
+      button.id = `tab-${module.id}`;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', 'false');
+      button.setAttribute('aria-controls', module.id === 'record' ? 'record-panel' : 'figure-panel');
+      button.tabIndex = -1;
+      button.textContent = module.label;
+      button.addEventListener('click', () => activate(module));
+      byId('tabs').appendChild(button);
+    }
+
+    function showFigure(figure) {
+      activeFigure = figure;
+      const image = byId('figure-image');
+      image.src = `assets/${figure.image}`;
+      image.alt = `${figure.name}（${figure.source}）`;
+      byId('figure-button').classList.toggle('survival', activeModule.id === 'survival');
+      byId('original').href = `assets/${figure.original}`;
+      byId('description').textContent = figure.description;
+      byId('interpretation').textContent = figure.interpretation;
+      byId('figure-source').textContent = `图源：${figure.source}（毕业论文）`;
+      byId('figure-stat').hidden = !figure.stat;
+      if (figure.stat) {
+        byId('stat-value').textContent = figure.stat[0];
+        byId('stat-label').textContent = figure.stat[1];
+      }
+    }
+
+    function activate(module) {
+      activeModule = module;
+      for (const item of modules) {
+        const tab = byId(`tab-${item.id}`);
+        const selected = item.id === module.id;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      }
+      const isRecord = module.id === 'record';
+      byId('figure-panel').hidden = isRecord;
+      byId('record-panel').hidden = !isRecord;
+      byId(isRecord ? 'record-panel' : 'figure-panel').setAttribute('aria-labelledby', `tab-${module.id}`);
+      byId('summary-score').textContent = isRecord ? '13.00' : '9.1';
+      byId('summary-score-source').textContent = isRecord ? '历史实验 Run 3' : '论文 KIRC 实验';
+      if (isRecord) return;
+      byId('figure-title').textContent = module.title;
+      byId('figure-subtitle').textContent = module.subtitle;
+      select.replaceChildren();
+      for (const [index, figure] of module.figures.entries()) {
+        select.add(new Option(figure.name, String(index)));
+      }
+      select.hidden = module.figures.length < 2;
+      showFigure(module.figures[0]);
+    }
+
+    analyze.addEventListener('click', () => {
+      if (cancer.value !== 'kirc') return;
+      byId('empty').hidden = true;
+      byId('results').hidden = false;
+      byId('offline').hidden = true;
+      byId('status').hidden = false;
+      byId('status').textContent = '✓ KIRC 离线实验结果已加载';
+      activate(modules[0]);
+    });
+
+    cancer.addEventListener('change', () => {
+      analyze.disabled = cancer.value !== 'kirc';
+      byId('cluster-setting').textContent = cancer.value === 'kirc' ? '4' : '—';
+      byId('empty').hidden = false;
+      byId('results').hidden = true;
+      byId('status').hidden = true;
+      byId('offline').hidden = false;
+    });
+
+    select.addEventListener('change', () => showFigure(activeModule.figures[Number(select.value)]));
+
+    function openImage(filename, title, alt) {
+      byId('dialog-title').textContent = title;
+      byId('zoom-image').src = `assets/${filename}`;
+      byId('zoom-image').alt = alt;
+      dialog.showModal();
+    }
+
+    function zoomFigure() {
+      openImage(activeFigure.image, activeFigure.name, byId('figure-image').alt);
+    }
+    byId('zoom').addEventListener('click', zoomFigure);
+    byId('figure-button').addEventListener('click', zoomFigure);
+    byId('record-zoom').addEventListener('click', () => openImage('kirc-run3-survival.png', '历史实验生存曲线', 'KIRC Run 3 生存曲线'));
+    byId('close-dialog').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+
+    byId('tabs').addEventListener('keydown', event => {
+      const current = modules.indexOf(activeModule);
+      let next;
+      if (event.key === 'ArrowRight') next = (current + 1) % modules.length;
+      else if (event.key === 'ArrowLeft') next = (current + modules.length - 1) % modules.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = modules.length - 1;
+      else return;
+      event.preventDefault();
+      activate(modules[next]);
+      byId(`tab-${modules[next].id}`).focus();
+    });
+  </script>
+</body>
+</html>
